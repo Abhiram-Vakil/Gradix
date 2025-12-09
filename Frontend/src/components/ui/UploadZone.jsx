@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useTheme } from '@/contexts/ThemeContext'
 
 const UploadZone = ({
   isDragging,
@@ -10,7 +11,9 @@ const UploadZone = ({
   accept = 'application/pdf',
   multiple = true,
   maxFileSize = 50 * 1024 * 1024, // 50MB default
+  fileInputRef,
 }) => {
+  const { theme } = useTheme()
   const handleFileInput = useCallback(
     (e) => {
       const selectedFiles = Array.from(e.target.files).filter((file) => {
@@ -52,49 +55,99 @@ const UploadZone = ({
     </svg>
   )
 
+  const containerClasses = isDragging
+    ? theme === 'dark'
+      ? 'border-purple-500 bg-gradient-to-br from-purple-900/30 to-purple-800/20 shadow-xl shadow-purple-900/30 scale-[1.02] ring-2 ring-purple-800'
+      : 'border-purple-600 bg-gradient-to-br from-purple-50/80 to-purple-100/50 shadow-xl shadow-purple-200/50 scale-[1.02] ring-2 ring-purple-200'
+    : theme === 'dark'
+      ? 'border-gray-700 hover:border-purple-600 hover:bg-gradient-to-br hover:from-purple-900/20 hover:to-gray-800 bg-gray-800 shadow-md shadow-gray-900/50 hover:shadow-lg focus-within:ring-2 focus-within:ring-purple-400 focus-within:ring-offset-2'
+      : 'border-gray-300 hover:border-purple-400 hover:bg-gradient-to-br hover:from-purple-50/40 hover:to-white bg-white shadow-md hover:shadow-lg focus-within:ring-2 focus-within:ring-purple-500 focus-within:ring-offset-2'
+
   return (
     <div
-      className={`relative border-2 border-dashed rounded-xl p-12 lg:p-16 text-center transition-all duration-300 ${
-        isDragging
-          ? 'border-purple-600 bg-purple-50/50 shadow-lg shadow-purple-100 scale-[1.02]'
-          : 'border-gray-300 hover:border-purple-400 hover:bg-purple-50/30 bg-white shadow-sm'
-      }`}
+      className={`relative border-2 border-dashed rounded-xl sm:rounded-2xl p-6 sm:p-8 md:p-12 lg:p-16 text-center transition-all duration-300 ${containerClasses}`}
       onDragEnter={onDragEnter}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div
-          className={`mx-auto w-16 h-16 text-purple-600 transition-transform duration-300 ${
-            isDragging ? 'scale-110' : ''
+          className={`mx-auto w-16 h-16 sm:w-20 sm:h-20 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-600'} transition-all duration-300 ${
+            isDragging ? 'scale-110 rotate-3' : 'hover:scale-105'
           }`}
         >
           <UploadIcon />
         </div>
         <div>
-          <p className="text-xl font-semibold text-gray-900 mb-1">
+          <p className={`text-lg sm:text-xl md:text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-gray-100' : 'text-gray-900'}`}>
             {isDragging ? 'Drop files here' : 'Drag and drop multiple files here'}
           </p>
-          <p className="text-sm text-gray-500 mt-2 mb-3">or</p>
-          <label
-            htmlFor="file-input"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg cursor-pointer text-white bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 font-medium text-sm shadow-md shadow-purple-200 hover:shadow-lg hover:shadow-purple-300 transition-all duration-200"
+          <div className="flex items-center justify-center gap-3 my-4">
+            <div className={`flex-1 h-px ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`}></div>
+            <p className={`text-sm font-medium px-2 ${theme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>or</p>
+            <div className={`flex-1 h-px ${theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'}`}></div>
+          </div>
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 px-6 sm:px-8 py-2.5 sm:py-3 rounded-lg sm:rounded-xl cursor-pointer text-white bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 font-semibold text-xs sm:text-sm shadow-lg shadow-purple-200/50 hover:shadow-xl hover:shadow-purple-300/50 transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 touch-manipulation"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              e.nativeEvent?.stopImmediatePropagation()
+              
+              // Get the input element
+              const input = fileInputRef?.current || document.getElementById('file-input')
+              
+              if (input) {
+                // Use setTimeout to ensure the click happens after event propagation
+                setTimeout(() => {
+                  input.click()
+                }, 0)
+              }
+            }}
+            onMouseDown={(e) => {
+              // Also handle mousedown to ensure it works
+              e.stopPropagation()
+            }}
+            aria-label="Browse and select PDF files"
           >
             <PlusIcon />
             {multiple ? 'Browse files (multiple)' : 'Browse files'}
-          </label>
+          </button>
           <input
             id="file-input"
+            ref={fileInputRef}
             type="file"
             accept={accept}
             multiple={multiple}
             className="hidden"
             onChange={handleFileInput}
+            aria-label="File input for PDF uploads"
           />
         </div>
-        <p className="text-xs text-gray-400 font-medium">
-          {accept === 'application/pdf' ? 'Only PDF files are supported' : 'Select files'} • {multiple && 'Select or drag multiple files • '}Maximum file size: {maxFileSize / 1024 / 1024}MB per file
+        <p className={`text-xs font-medium mt-6 flex items-center justify-center gap-2 flex-wrap ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+          <span className="inline-flex items-center gap-1">
+            <svg className={`w-3.5 h-3.5 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-500'}`} fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            {accept === 'application/pdf' ? 'PDF files only' : 'Select files'}
+          </span>
+          {multiple && (
+            <span className="inline-flex items-center gap-1">
+              <svg className={`w-3.5 h-3.5 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-500'}`} fill="currentColor" viewBox="0 0 20 20">
+                <path d="M7 9a2 2 0 012-2h6a2 2 0 012 2v6a2 2 0 01-2 2H9a2 2 0 01-2-2V9z" />
+                <path d="M5 3a2 2 0 00-2 2v6a2 2 0 002 2V5h8a2 2 0 00-2-2H5z" />
+              </svg>
+              Multiple files
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1">
+            <svg className={`w-3.5 h-3.5 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-500'}`} fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+            </svg>
+            Max {maxFileSize / 1024 / 1024}MB per file
+          </span>
         </p>
       </div>
     </div>
